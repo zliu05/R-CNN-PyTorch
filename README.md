@@ -75,11 +75,12 @@ Three details that are easy to lose and that the code calls out explicitly:
 
 120 training scenes, 40 test scenes, 320×320, two classes, 287 proposals per image, one
 run on two CPU cores: 190 s for selective search, 612 s to train, 64 s to evaluate.
-Full output in [`results/demo/`](results/demo/).
+Full output in [`results/demo/`](results/demo/). New to terms such as IoU or mAP? See the
+[guide to reading the results](docs/results-guide.md).
 
 | Variant | mAP @ IoU 0.5 | mAP @ IoU 0.75 | root AP | residue AP |
 |---|---|---|---|---|
-| proposal recall (the ceiling) | 0.968 | 0.913 | — | — |
+| proposal recall (the ceiling) | 0.968 | — | — | — |
 | CNN softmax, no box regression | 0.668 | 0.293 | 0.649 | 0.687 |
 | per-class SVM, no box regression | **0.667** | **0.313** | 0.627 | 0.707 |
 | per-class SVM + box regression | 0.660 | 0.297 | 0.619 | 0.702 |
@@ -87,7 +88,7 @@ Full output in [`results/demo/`](results/demo/).
 ![Ablation](results/demo/figures/ablation.png)
 
 **Proposals are not the bottleneck.** Selective search finds 96.8% of objects at IoU 0.5
-and still 91.3% at IoU 0.75, so the gap between 0.97 and 0.67 is entirely the classifier's.
+and still 91.3% at IoU 0.7, so the gap between 0.97 and 0.67 is entirely the classifier's.
 
 **The SVMs did not beat the softmax here**, unlike in the paper — 0.667 against 0.668 at
 IoU 0.5. They are slightly ahead at the stricter IoU 0.75 (0.313 against 0.293), which fits
