@@ -2,9 +2,10 @@
 
 The original R-CNN (Girshick et al., 2014) implemented from scratch in PyTorch — selective
 search, a CNN, per-class linear SVMs, per-class box regression — and demonstrated on
-detecting roots in soil images. Everything runs on a CPU in about twelve minutes.
+detecting roots in soil images. That demo runs on a CPU in about twelve minutes. A
+[Faster R-CNN comparison](#compared-with-faster-r-cnn) on the same scenes takes about 40 more.
 
-This is deliberately *not* `torchvision.models.detection.fasterrcnn_*`. The point is to
+The main pipeline is deliberately *not* `torchvision`'s Faster R-CNN. The point is to
 have each of R-CNN's four stages visible and separately measurable, including the two the
 paper argued about: whether SVMs beat the fine-tuned softmax, and whether box regression
 helps.
@@ -116,13 +117,45 @@ remains is the hardest part to predict.
 
 ![Precision-recall](results/demo/figures/pr_curves.png)
 
+## Compared with Faster R-CNN
+
+`torchvision`'s Faster R-CNN with a ResNet-18 FPN backbone, **no pretrained weights**,
+trained for 30 epochs on the same 120 scenes and scored on the same 40 test scenes with
+the same AP code and NMS threshold (`src/rcnn/faster.py`).
+
+| | classic R-CNN (SVM + box regression) | Faster R-CNN |
+|---|---|---|
+| mAP @ IoU 0.5 | 0.660 | **0.861** |
+| mAP @ IoU 0.75 | 0.297 | **0.527** |
+| root AP @ 0.5 | 0.619 | 0.866 |
+| residue AP @ 0.5 | 0.702 | 0.855 |
+| network parameters | 1.1 M (CNN only) | 28.3 M |
+| training time, two CPU cores | about 10 min | about 40 min |
+| inference per image | about 1.7 s, proposals included | about 0.27 s |
+
+**This does not isolate the method.** Faster R-CNN here also has a far larger network,
+trains longer and uses random flips, which classic R-CNN does not. The table says which
+model to use, not how much of the gap each of those explains.
+
+The number of epochs was fixed in the config beforehand, and the last epoch is the one
+tested. Twenty separate validation scenes were used only to watch training: their mAP was
+0.86 at epoch 20, 0.84 at 25 and 0.81 at 30, so expect a few points of noise from a set
+this small. It is one run with one seed.
+
+<p>
+<img src="results/faster/detections.png" width="100%">
+</p>
+
+Full output, including the loss history, is in [`results/faster/report.json`](results/faster/report.json).
+
 ## Running it
 
 ```bash
 pip install -e ".[dev]"                     # or: pip install --index-url https://download.pytorch.org/whl/cpu torch torchvision
-pytest                                      # ~60 s, 55 tests
+pytest                                      # ~60 s, 60 tests
 python -m rcnn.pipeline --config config/ci_tiny.yaml --outdir run    # ~40 s
 python -m rcnn.pipeline --config config/demo.yaml   --outdir run     # ~12 min
+python -m rcnn.faster   --config config/demo.yaml   --outdir run     # ~40 min
 ```
 
 Selective search is cached on disk, keyed on the images and the proposal settings, so a
@@ -156,10 +189,11 @@ src/rcnn/features.py   warping and the CNN stage
 src/rcnn/model.py      SVMs, box regressors, inference, the regression diagnostic
 src/rcnn/evaluate.py   VOC-style average precision
 src/rcnn/realdata.py   mask-to-box adapter for real datasets
-src/rcnn/pipeline.py   the whole experiment end to end
+src/rcnn/pipeline.py   the classic R-CNN experiment end to end
+src/rcnn/faster.py     the Faster R-CNN comparison
 ```
 
-55 tests, mostly checking things against values worked out by hand rather than against the
+60 tests, mostly checking things against values worked out by hand rather than against the
 code's own output: IoU on boxes whose overlap is written out in the test, AP on cases where
 the answer is obvious (a duplicate detection is a false positive; a perfect box in the
 wrong image is a false positive; a stricter IoU threshold cannot raise AP), the box
@@ -171,7 +205,7 @@ does stand out from the soil around it.
 * **Not corn root data, and not any real data.** No conclusion here says anything about
   roots. The objects were drawn by `numpy`.
 * **Not fast.** R-CNN runs the CNN once per proposal — roughly 287 forward passes an image.
-  That is the specific inefficiency Fast R-CNN and Faster R-CNN were invented to remove,
+  That is the specific inefficiency Fast R-CNN and then Faster R-CNN set out to remove,
   and seeing it is part of the point.
 * **Not a strong detector.** Two classes, 120 training images, a CNN trained from scratch,
   about 0.66 mAP. A modern one-stage detector with a pre-trained backbone would do better

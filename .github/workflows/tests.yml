@@ -14,5 +14,7 @@ jobs:
       - run: pytest -q
       - name: run the tiny demo end to end
         run: python -m rcnn.pipeline --config config/ci_tiny.yaml --outdir ci_run
+      - name: run the tiny Faster R-CNN comparison
+        run: python -m rcnn.faster --config config/ci_tiny.yaml --outdir ci_run
       - uses: actions/upload-artifact@v6
         with: {name: ci-demo-outputs, path: ci_run/}

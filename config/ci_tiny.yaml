@@ -19,3 +19,12 @@ rcnn:
   ridge_alpha: 1000.0
   nms_iou: 0.3
   seed: 0
+
+faster_rcnn:
+  epochs: 1
+  batch_size: 4
+  lr: 0.0005
+  nms_iou: 0.3
+  n_val: 2
+  val_every: 1
+  seed: 0
