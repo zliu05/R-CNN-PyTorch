@@ -1,0 +1,18 @@
+name: tests
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.12"}
+      - name: install (CPU-only torch)
+        run: |
+          pip install --index-url https://download.pytorch.org/whl/cpu torch torchvision
+          pip install -e ".[dev]"
+      - run: pytest -q
+      - name: run the tiny demo end to end
+        run: python -m rcnn.pipeline --config config/ci_tiny.yaml --outdir ci_run
+      - uses: actions/upload-artifact@v6
+        with: {name: ci-demo-outputs, path: ci_run/}
